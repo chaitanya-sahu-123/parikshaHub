@@ -4,6 +4,50 @@ A Government exam application portal MVP for candidate registration, exam applic
 
 The backend uses Express and TypeScript. SQLite remains the local persistence layer, and the existing Vite/React frontend calls the same `/api` endpoints.
 
+## Architecture
+
+The repository currently contains two separate ways to run ParikshaHub: the connected, browser-based local MVP and a Docker platform with independently running services and workers.
+
+```mermaid
+flowchart LR
+  subgraph MVP["Local MVP"]
+    candidate["Candidate / Admin"] --> vite["React + Vite<br/>:5173"]
+    vite -->|" /api proxy "| express["Express API<br/>:3000"]
+    express --> sqlite[("SQLite")]
+    express --> uploads[("Local uploads")]
+  end
+
+  subgraph Platform["Docker platform"]
+    client["API clients"] --> applications["Applications service<br/>:3101"]
+    applications -->|"HTTP charge"| payment["Payment simulator<br/>:3102"]
+    applications --> appdb[("PostgreSQL<br/>applications DB")]
+    payment --> paymentdb[("PostgreSQL<br/>payments DB")]
+    appdb -.->|transactional outbox| broker["RabbitMQ"]
+    paymentdb -.->|transactional outbox| broker
+    broker -->|"payment confirmations"| applications
+    broker -->|"candidate events"| exam["Exam service<br/>:3103"]
+    exam --> examdb[("PostgreSQL<br/>exams DB")]
+    examdb -.->|transactional outbox| broker
+    exam --> cache[("Redis<br/>cache / simulator state")]
+    broker --> allocation["Allocation worker"]
+    broker --> admit["Admit-card worker"]
+    broker --> scans["Scan worker"]
+    broker --> scoring["Scoring worker"]
+    allocation --> examdb
+    admit --> examdb
+    scans --> examdb
+    scoring --> examdb
+    admit --> storage[("RustFS<br/>S3-compatible storage")]
+    scans --> storage
+    hub["Scanning-hub simulator<br/>:3104"] -->|"chunk upload"| exam
+    vendor["Notification-vendor simulator<br/>:3105"] --> cache
+    department["Department simulator<br/>:3106"] --> cache
+    platformUi["React + Vite container<br/>(not integrated with platform APIs)"]
+  end
+```
+
+In the Docker platform, the services use separate PostgreSQL databases; the dashed outbox links represent events published to RabbitMQ. The notification and department simulators currently stand alone rather than participating in an end-to-end notification/result workflow. The platform frontend container is included in Compose, but the existing UI still targets the local MVP API.
+
 ## Backend layout
 
 - `backend/src/app.ts` configures Express middleware and mounts API routes; `server.ts` starts the process.
