@@ -9,7 +9,12 @@
     "build:backend": "tsc -p backend/tsconfig.json",
     "check:backend": "tsc --noEmit -p backend/tsconfig.json",
     "build": "npm run build:backend && npm --prefix frontend run build",
-    "lint": "npm run check:backend && npm --prefix frontend run lint"
+    "lint": "npm run check:backend && npm --prefix frontend run lint",
+    "platform:up": "docker compose -f platform/compose.yaml up --build -d",
+    "platform:down": "docker compose -f platform/compose.yaml down",
+    "platform:logs": "docker compose -f platform/compose.yaml logs -f",
+    "platform:build": "npm --prefix platform run build",
+    "platform:scenario": "npm --prefix platform run scenario --"
   },
   "dependencies": {
     "express": "^5.1.0",

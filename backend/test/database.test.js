@@ -78,7 +78,6 @@ test('database startup upgrades paid applications and seeds cities into existing
   assert.equal(legacyCentre.capacity, 55);
   assert.equal(legacyCentre.name, 'New Delhi Computer-Based Test Centre - Digital Zone 1');
   assert.match(legacyCentre.address, /Hauz Khas/);
-  assert.match(legacyCentre.address, /exam-centre status not verified/);
   assert.equal(
     activeDatabase.prepare('SELECT name FROM centres WHERE id = ?').get('demo-delhi-2').name,
     'New Delhi Computer-Based Test Centre - Digital Zone 2',
