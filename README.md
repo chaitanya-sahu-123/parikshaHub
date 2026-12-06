@@ -15,41 +15,98 @@ Backend tasks can also be run from the project root with `npm --prefix backend r
 
 ## Requirements
 
-- Node.js 22.13 or newer (the backend uses the built-in `node:sqlite` module).
-- npm.
+For the local MVP:
 
-Install root dependencies once:
+- Git.
+- Node.js 22.13 or newer (the backend uses the built-in `node:sqlite` module) and npm.
+
+For the Docker platform, also install Docker Desktop (or another Docker Compose engine) and make sure its engine is running.
+
+## Start the local MVP (recommended first run)
+
+From a terminal, clone the repository and enter its folder:
+
+```powershell
+git clone https://github.com/chaitanya-sahu-123/parikshaHub.git
+cd parikshaHub
+```
+
+Install dependencies from the repository root and for the frontend:
 
 ```powershell
 npm install
+npm --prefix frontend install
 ```
 
-## Run locally
+Open a terminal in the repository root, set the administrator login, and start the backend:
 
-1. In PowerShell (windows) (terminal in mac), configure an administrator account:
+```powershell
+$env:ADMIN_EMAIL = "admin@example.test"
+$env:ADMIN_PASSWORD = "use-a-long-local-password"
+npm start
+```
 
-   ```powershell
-   $env:ADMIN_EMAIL = "admin@example.test"
-   $env:ADMIN_PASSWORD = "use-a-long-local-password"
-   ```
+Keep the backend running. Open a second terminal in the repository root and start the frontend:
 
-2. Start the API server from the project root:
+```powershell
+npm --prefix frontend run dev
+```
 
-   ```powershell
-   npm start
-   ```
+Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Register as a candidate to try the application flow. Sign in as an administrator using the email and password set in the backend terminal. The Vite development server proxies `/api` requests to the backend on port 3000.
 
-3. In a second terminal, start the frontend:
+To stop either server, press `Ctrl+C` in its terminal. The application database and uploaded files are stored locally under the backend directory.
 
-   ```powershell
-   npm --prefix frontend run dev
-   ```
+### macOS/Linux shell commands
 
-4. Open the local URL printed by Vite. Create a candidate account, submit an application, then choose a simulated payment outcome. Sign in with the configured administrator to review documents, manage centres, and correct allocations.
+The same steps work in a macOS/Linux terminal. Set the admin account for the backend process like this instead:
 
-When developing, use the Vite URL (usually `http://localhost:5173`): its `/api` proxy forwards requests to the backend on port 3000. The backend serves `frontend/dist` instead, so to see frontend edits on port 3000, rebuild with `npm run build` and refresh.
+```bash
+export ADMIN_EMAIL="admin@example.test"
+export ADMIN_PASSWORD="use-a-long-local-password"
+npm start
+```
 
-For a production-style local preview, build the frontend with `npm run build`; the backend serves `frontend/dist` when built.
+### Build and serve the frontend through the backend
+
+For a production-style local run, stop the development servers, then run:
+
+```powershell
+npm run build
+npm start
+```
+
+Open `http://localhost:3000`. Rebuild after frontend changes to update the files served by the backend.
+
+## Start the Docker platform
+
+The Docker platform is a separate, multi-service implementation. Start Docker Desktop and wait until its engine is running, then run these commands from the repository root:
+
+```powershell
+npm run platform:up
+docker compose -f platform/compose.yaml ps
+```
+
+The first command builds and starts the platform services, workers, simulators, infrastructure, and frontend. Service endpoints use ports 3101–3106; the frontend uses 5173, RabbitMQ management uses 15672, and the RustFS console uses 9001. Use `npm run platform:logs` to follow logs and `npm run platform:down` to stop the stack.
+
+To run the platform's live scenario runner, install its dependencies once:
+
+```powershell
+npm --prefix platform install
+npm run platform:scenario -- 1
+npm run platform:scenario -- 2
+npm run platform:scenario -- 4
+npm run platform:scenario -- 7
+npm run platform:scenario -- 10
+```
+
+Scenario 2 defaults to 900,000 candidates and can take substantial time and resources. For a smaller local smoke run in PowerShell, set a lower count first:
+
+```powershell
+$env:SCENARIO_CANDIDATES = "1000"
+npm run platform:scenario -- 2
+```
+
+The original MVP frontend is not yet integrated with the separate platform APIs. Use the local MVP instructions above for the complete browser-based candidate/admin flow. More platform architecture and scenario details are in [platform/SOLUTION.md](./platform/SOLUTION.md).
 
 ## MVP behavior and limitations
 
