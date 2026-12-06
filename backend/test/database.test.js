@@ -63,6 +63,24 @@ test('database startup upgrades paid applications and seeds cities into existing
       'legacy-application', 'legacy-user', 'Legacy Candidate', '2000-01-01',
       '+911234567890', 'Hyderabad', 'success', '2026-01-01', '2026-01-01'
     );
+    CREATE TABLE answer_keys (
+      exam_day INTEGER NOT NULL,
+      shift_name TEXT NOT NULL,
+      version INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      answers_json TEXT NOT NULL,
+      dropped_questions_json TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT NOT NULL,
+      finalized_at TEXT,
+      PRIMARY KEY (exam_day, shift_name)
+    );
+    CREATE TABLE candidate_responses (
+      application_id TEXT PRIMARY KEY,
+      exam_day INTEGER NOT NULL,
+      shift_name TEXT NOT NULL,
+      answers_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
   legacyDatabase.close();
 
@@ -72,6 +90,8 @@ test('database startup upgrades paid applications and seeds cities into existing
   assert.ok(columns.includes('third_preferred_city'));
   assert.ok(columns.includes('aadhaar_last_four'));
   assert.ok(columns.includes('roll_number'));
+  assert.ok(activeDatabase.prepare('PRAGMA table_info(answer_keys)').all().some((column) => column.name === 'is_demo'));
+  assert.ok(activeDatabase.prepare('PRAGMA table_info(candidate_responses)').all().some((column) => column.name === 'is_demo'));
   const centreColumns = activeDatabase.prepare('PRAGMA table_info(centres)').all().map((column) => column.name);
   assert.ok(centreColumns.includes('capacity'));
   const legacyCentre = activeDatabase.prepare('SELECT name, address, capacity FROM centres WHERE id = ?').get('demo-delhi');

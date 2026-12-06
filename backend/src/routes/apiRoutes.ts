@@ -8,6 +8,7 @@ import { createApplicationRoutes } from './applicationRoutes.js'
 import { createAuthRoutes } from './authRoutes.js'
 import { createCentreRoutes } from './centreRoutes.js'
 import { createFileRoutes } from './fileRoutes.js'
+import { createExamRoutes } from './examRoutes.js'
 
 export function createApiRoutes(db: DatabaseSync, uploadDir: string): express.Router {
   const router = express.Router()
@@ -17,6 +18,7 @@ export function createApiRoutes(db: DatabaseSync, uploadDir: string): express.Ro
   router.use('/centres', createCentreRoutes(db))
   router.use('/applications', createApplicationRoutes(db, uploadDir))
   router.use('/files', createFileRoutes(db, uploadDir))
+  router.use('/exam', createExamRoutes(db))
   router.use('/admin', createAdminRoutes(db))
   router.get('/notifications', applicationController.notifications)
   router.use((_req, _res, next) => next(new HttpError(404, 'Endpoint not found.')))

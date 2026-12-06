@@ -96,6 +96,15 @@ test('candidate application, simulated payment, SMS, allocation, and admin revie
   assert.equal(paid.payload.application.allocation.city, 'New Delhi');
   const rollNumber = paid.payload.application.rollNumber;
   assert.match(rollNumber, /^\d{10}$/);
+  const unreleasedExam = await send('/api/exam', 'GET', undefined, candidateCookie);
+  assert.equal(unreleasedExam.response.status, 200);
+  assert.equal(unreleasedExam.payload.exam.key.status, 'provisional');
+  assert.equal(unreleasedExam.payload.exam.key.isDemo, true);
+  assert.equal(unreleasedExam.payload.exam.demoData, true);
+  assert.ok(Object.keys(unreleasedExam.payload.exam.responses).length > 100);
+  assert.ok(unreleasedExam.payload.exam.preview);
+  assert.equal(unreleasedExam.payload.exam.key.answers['1'], 'A');
+  assert.equal(unreleasedExam.payload.exam.responses['1'], 'B');
   const listedCentres = await send('/api/centres', 'GET', undefined, candidateCookie);
   const delhiCentres = listedCentres.payload.centres.filter((centre) => centre.city === 'New Delhi');
   assert.equal(delhiCentres.length, 2);
@@ -156,6 +165,113 @@ test('candidate application, simulated payment, SMS, allocation, and admin revie
   });
   assert.equal(adminLogin.response.status, 200);
   const adminCookie = adminLogin.response.headers.get('set-cookie').split(';')[0];
+  const candidateAdminExam = await send('/api/admin/exam', 'GET', undefined, candidateCookie);
+  assert.equal(candidateAdminExam.response.status, 403);
+  const seededAdminExam = await send('/api/admin/exam', 'GET', undefined, adminCookie);
+  const seededSession = seededAdminExam.payload.sessions.find((session) =>
+    session.candidates.some((candidate) => candidate.applicationId === applicationId));
+  assert.ok(seededSession);
+  assert.equal(seededSession.key.isDemo, true);
+  assert.equal(seededSession.responseCount, 1);
+  assert.equal(seededSession.candidates[0].isDemo, true);
+
+  const examCentreResponse = await send('/api/admin/centres', 'POST', {
+    name: 'Answer Key Test Centre',
+    city: 'Test City',
+    address: '1 Test Road, Test City',
+    accessible: true,
+    capacity: 10,
+    shifts: [{ name: 'Answer Key Session', startTime: '09:00', endTime: '12:00', capacity: 10 }]
+  }, adminCookie);
+  assert.equal(examCentreResponse.response.status, 201);
+  const examCentre = examCentreResponse.payload.centres.find((centre) => centre.name === 'Answer Key Test Centre');
+  const examAllocation = await send(`/api/admin/applications/${applicationId}/allocate`, 'POST', {
+    centreId: examCentre.id,
+    shiftId: examCentre.shifts[0].id
+  }, adminCookie);
+  assert.equal(examAllocation.response.status, 200);
+
+  const answerKey = Object.fromEntries(Array.from({ length: 150 }, (_, index) => [String(index + 1), 'A']));
+  delete answerKey['3'];
+  const provisionalKey = await send('/api/admin/exam/answer-key', 'POST', {
+    examDay: 1,
+    shiftName: 'Answer Key Session',
+    answers: answerKey,
+    droppedQuestions: [3]
+  }, adminCookie);
+  assert.equal(provisionalKey.response.status, 200);
+  assert.equal(provisionalKey.payload.key.status, 'provisional');
+  assert.equal(provisionalKey.payload.key.version, 1);
+  const incompleteKey = await send('/api/admin/exam/answer-key', 'POST', {
+    examDay: 1,
+    shiftName: 'Answer Key Session',
+    answers: { '1': 'A' },
+    droppedQuestions: []
+  }, adminCookie);
+  assert.equal(incompleteKey.response.status, 400);
+
+  const missingResponses = await send('/api/admin/exam/publish-results', 'POST', {
+    examDay: 1,
+    shiftName: 'Answer Key Session'
+  }, adminCookie);
+  assert.equal(missingResponses.response.status, 409);
+
+  const savedResponses = await send(`/api/admin/exam/applications/${applicationId}/responses`, 'POST', {
+    answers: { '1': 'B', '2': 'C' }
+  }, adminCookie);
+  assert.equal(savedResponses.response.status, 200);
+  const candidateExam = await send('/api/exam', 'GET', undefined, candidateCookie);
+  assert.equal(candidateExam.response.status, 200);
+  assert.equal(candidateExam.payload.exam.key.status, 'provisional');
+  assert.equal(candidateExam.payload.exam.responses['1'], 'B');
+  assert.equal(candidateExam.payload.exam.key.answers['1'], 'A');
+
+  const challenge = await send('/api/exam/objections', 'POST', {
+    questionNumber: 1,
+    reason: 'The provisional key does not match the officially accepted answer.'
+  }, candidateCookie);
+  assert.equal(challenge.response.status, 201);
+  assert.equal(challenge.payload.objection.candidateAnswer, 'B');
+  const duplicateChallenge = await send('/api/exam/objections', 'POST', {
+    questionNumber: 1,
+    reason: 'Submitting a duplicate challenge for this question.'
+  }, candidateCookie);
+  assert.equal(duplicateChallenge.response.status, 409);
+  const unresolvedChallenges = await send('/api/admin/exam/publish-results', 'POST', {
+    examDay: 1,
+    shiftName: 'Answer Key Session'
+  }, adminCookie);
+  assert.equal(unresolvedChallenges.response.status, 409);
+
+  const adminExam = await send('/api/admin/exam', 'GET', undefined, adminCookie);
+  const testSession = adminExam.payload.sessions.find((session) => session.shiftName === 'Answer Key Session');
+  assert.equal(testSession.objections.length, 1);
+  const resolvedChallenge = await send(`/api/admin/exam/objections/${challenge.payload.objection.id}/resolve`, 'POST', {
+    decision: 'upheld',
+    correctedAnswer: 'B',
+    resolution: 'The official response accepts option B.'
+  }, adminCookie);
+  assert.equal(resolvedChallenge.response.status, 200);
+  assert.deepEqual(resolvedChallenge.payload.objection.answerKey.answers['1'], ['A', 'B']);
+
+  const published = await send('/api/admin/exam/publish-results', 'POST', {
+    examDay: 1,
+    shiftName: 'Answer Key Session'
+  }, adminCookie);
+  assert.equal(published.response.status, 200);
+  assert.equal(published.payload.results.candidateCount, 1);
+  const finalExam = await send('/api/exam', 'GET', undefined, candidateCookie);
+  assert.equal(finalExam.payload.exam.key.status, 'final');
+  assert.equal(finalExam.payload.exam.result.rawScore, 1.75);
+  assert.equal(finalExam.payload.exam.result.correctAnswers, 2);
+  assert.equal(finalExam.payload.exam.result.wrongAnswers, 1);
+  assert.equal(finalExam.payload.exam.result.blankAnswers, 147);
+  assert.equal(finalExam.payload.exam.result.rank, 1);
+  const lateChallenge = await send('/api/exam/objections', 'POST', {
+    questionNumber: 2,
+    reason: 'Challenges are closed after final results.'
+  }, candidateCookie);
+  assert.equal(lateChallenge.response.status, 409);
 
   const otherCookie = await register('candidate2@example.test', 'Candidate Two');
   const accommodationApp = await send('/api/applications', 'POST', applicationData('Jaipur', true), otherCookie);

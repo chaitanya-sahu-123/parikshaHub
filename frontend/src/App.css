@@ -151,6 +151,22 @@ input[type="file"] { font-size: 12px; padding: 7px; }
 .admit-card-qr p { color: var(--muted); font-size: 10px; line-height: 1.4; margin: 0; }
 footer { color: #8995a8; display: flex; font-size: 11px; justify-content: space-between; margin-top: 36px; padding: 16px 0; }
 
+.exam-card, .exam-admin-card { margin-top: 16px; text-align: left; }
+.exam-question-scroll { border: 1px solid var(--line); border-radius: 9px; margin-top: 15px; max-height: 480px; overflow: auto; }
+.exam-question-table { border-collapse: collapse; font-size: 12px; min-width: 520px; text-align: left; width: 100%; }
+.exam-question-table th { background: #f5f7fb; color: var(--muted); position: sticky; top: 0; z-index: 1; }
+.exam-question-table th, .exam-question-table td { border-bottom: 1px solid var(--line); padding: 8px 11px; }
+.exam-question-table tr:last-child td { border-bottom: 0; }
+.exam-result { background: var(--green-wash); border-radius: 10px; color: var(--green); margin: 14px 0; padding: 13px; }
+.exam-result-stats { display: flex; flex-wrap: wrap; font-size: 12px; gap: 8px 18px; margin-top: 8px; }
+.exam-challenge-form, .exam-admin-section, .exam-key-form, .exam-publish-results { border-top: 1px solid var(--line); display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; }
+.exam-challenge-form h4, .exam-admin-section h4, .exam-objections h4 { color: var(--ink); font-size: 14px; margin: 0; }
+.exam-response-editor, .exam-objection { background: #f7f9fc; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 10px; padding: 13px; text-align: left; }
+.exam-response-editor > div, .exam-objection > div { display: grid; gap: 4px; }
+.exam-response-editor span, .exam-objection span { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.exam-objections { display: grid; gap: 10px; margin-top: 18px; }
+.exam-objection-decision { font-weight: 600; }
+.exam-publish-results { align-items: start; }
 @media (max-width: 680px) {
   .topbar { height: 62px; padding: 0 17px; }
   main { padding: 32px 16px 20px; }

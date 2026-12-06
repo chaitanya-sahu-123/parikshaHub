@@ -3,6 +3,7 @@ import { AdminDashboard } from './features/admin/AdminDashboard'
 import { ApplicationForm } from './features/application/ApplicationForm'
 import { AuthPanel } from './features/auth/AuthPanel'
 import { CandidateDashboard } from './features/candidate/CandidateDashboard'
+import { CandidateExamPanel } from './features/candidate/CandidateExamPanel'
 import { Footer } from './components/layout/Footer'
 import { Header } from './components/layout/Header'
 import { Intro } from './components/layout/Intro'
@@ -201,6 +202,12 @@ function App() {
                   onPayment={simulatePayment}
                   onAdmitCard={loadAdmitCard}
                 />}
+            {application && <CandidateExamPanel
+              applicationId={application.id}
+              paymentStatus={application.paymentStatus}
+              shiftId={application.allocation?.shiftId}
+              notify={setNotice}
+            />}
           </section>
         )}
 

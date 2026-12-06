@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { api } from '../../services/api'
 import type { Application, Centre, Notice } from '../../types'
 import { AdminApplication } from './AdminApplication'
+import { ExamManagement } from './ExamManagement'
 
 export function AdminDashboard({ applications, centres, busy, setBusy, reload, notify }: {
   applications: Application[]
@@ -108,6 +109,7 @@ export function AdminDashboard({ applications, centres, busy, setBusy, reload, n
           />)}
         </div>
       </section>
+      <ExamManagement notify={notify} />
     </>
   )
 }

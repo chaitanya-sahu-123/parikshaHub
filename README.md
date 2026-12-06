@@ -1,6 +1,6 @@
 # ParikshaHub MVP
 
-A Government exam application portal MVP for candidate registration, exam application, simulated fee payment and SMS outcomes, centre allocation, accommodation document review, admit cards generation, and results declaration.
+A Government exam application portal MVP for candidate registration, simulated fee payment, centre allocation, admit cards, provisional answer keys, response review, answer challenges, and result publication.
 
 The backend uses Express and TypeScript. SQLite remains the local persistence layer, and the existing Vite/React frontend calls the same `/api` endpoints.
 
@@ -160,12 +160,13 @@ The original MVP frontend is not yet integrated with the separate platform APIs.
 - Automatic allocation requires successful payment and tries the candidate's first, second, then third city preference, using another centre in a city when the earlier one is full. Accommodation requests wait for admin document verification and require an accessible centre. If every preferred city is full, the application stays unallocated for manual admin assignment.
 - The exam fee is ₹500. Applications requesting accommodation and uploading a supporting document receive a full fee waiver and are placed in the Person with Disability (PwD) category; candidates also declare whether they have a disability. Document review is still required before accommodation allocation.
 - Mock payment is finalized only when the callback result and status-query result agree. Conflicting results leave the application pending; a real gateway integration is not configured in this MVP.
+- Paid, allocated candidates automatically receive clearly labeled sample provisional answer keys and candidate-specific response data for demonstrations; admins do not need to configure these first. Candidates can view their response beside the key, see a provisional (non-final) score preview, and submit challenges. Admins can review or replace the sample data, resolve challenges, and publish final session results. Manual response capture is available for non-demo workflows. Scoring uses +1 for correct answers, −0.25 for wrong answers, 0 for blank answers, +1 for dropped questions, and accepts multiple correct options. Current MVP results show raw session marks and ranks; cross-shift normalization is not implemented here.
 - A unique 10-digit roll number is assigned after confirmed payment or a fee waiver. Admit cards include candidate, exam, centre, day, shift, preference, fee, disability-category, and roll-number details and can be downloaded as PDFs. Their QR code contains the same details in readable JSON for anyone to scan.
 - Candidates enter a 12-digit Aadhaar number, but only its last four digits are retained and displayed on the admit card.
 - The admin can assign or change a centre and shift, subject to capacity and accommodation requirements.
 - Payment buttons simulate matching callback and status-query results only. No funds are transferred. SMS notifications are recorded in the candidate dashboard; no message is sent to a mobile network.
 - Candidate photos and supporting documents are stored outside the static frontend directory and are only served to the owning candidate or an administrator.
-- Answer-sheet upload, answer-key scoring, result publication, and production payment/SMS integrations are intentionally deferred.
+- Automated OMR/scanning-hub ingestion, cross-shift score normalization, and production payment/SMS integrations are intentionally deferred.
 - This MVP uses a local SQLite database and local file storage. Do not use it to process real candidate documents, identity numbers, or payments without a security, privacy, operational, and compliance review.
 
 ## Checks

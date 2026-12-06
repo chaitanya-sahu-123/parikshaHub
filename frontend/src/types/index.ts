@@ -69,4 +69,73 @@ export type AdmitCard = {
   qrData: string
   qrCodeDataUrl: string
 }
+export type ExamAnswer = 'A' | 'B' | 'C' | 'D'
+export type ExamAnswers = Record<string, ExamAnswer>
+export type AnswerKeyAnswers = Record<string, ExamAnswer | ExamAnswer[]>
+export type ExamObjection = {
+  id: string
+  questionNumber: number
+  candidateAnswer: ExamAnswer | null
+  reason: string
+  status: 'pending' | 'upheld' | 'rejected'
+  resolution: string | null
+  createdAt: string
+}
+export type ExamResult = {
+  rawScore: number
+  correctAnswers: number
+  wrongAnswers: number
+  blankAnswers: number
+  rank: number
+  publishedAt?: string
+}
+export type CandidateExam = {
+  available: boolean
+  message?: string | null
+  session?: { examDay: number; shiftName: string }
+  key?: {
+    version: number
+    status: 'provisional' | 'final'
+    isDemo: boolean
+    answers: AnswerKeyAnswers
+    droppedQuestions: number[]
+    updatedAt: string
+    finalizedAt: string | null
+  } | null
+  responses?: ExamAnswers | null
+  demoData?: boolean
+  preview?: Pick<ExamResult, 'rawScore' | 'correctAnswers' | 'wrongAnswers' | 'blankAnswers'> | null
+  objections?: ExamObjection[]
+  result?: ExamResult | null
+}
+export type AdminExamObjection = {
+  id: string
+  application_id: string
+  full_name: string
+  roll_number: string | null
+  question_number: number
+  candidate_answer: ExamAnswer | null
+  reason: string
+  status: 'pending' | 'upheld' | 'rejected'
+  resolution: string | null
+  created_at: string
+  resolved_at: string | null
+}
+export type AdminExamSession = {
+  examDay: number
+  shiftName: string
+  candidateCount: number
+  responseCount: number
+  key: CandidateExam['key']
+  candidates: Array<{
+    applicationId: string
+    fullName: string
+    rollNumber: string | null
+    answers: ExamAnswers | null
+    isDemo: boolean
+    result: ExamResult | null
+  }>
+  objections: AdminExamObjection[]
+}
+export type AdminExamData = { sessions: AdminExamSession[] }
 export type Notice = { text: string; kind: 'success' | 'error' } | null

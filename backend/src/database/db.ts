@@ -96,8 +96,68 @@ export function createDatabase(filePath?: string): DatabaseSync {
   ensureCentreCapacity(db)
   ensureShiftExamDay(db)
   ensureApplicationColumns(db)
+  ensureExamWorkflow(db)
   seedDemoCentres(db)
   return db
+}
+
+function ensureExamWorkflow(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS answer_keys (
+      exam_day INTEGER NOT NULL CHECK (exam_day BETWEEN 1 AND 2),
+      shift_name TEXT NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
+      status TEXT NOT NULL CHECK (status IN ('provisional', 'final')),
+      answers_json TEXT NOT NULL,
+      dropped_questions_json TEXT NOT NULL DEFAULT '[]',
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      updated_at TEXT NOT NULL,
+      finalized_at TEXT,
+      PRIMARY KEY (exam_day, shift_name)
+    );
+    CREATE TABLE IF NOT EXISTS candidate_responses (
+      application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
+      exam_day INTEGER NOT NULL CHECK (exam_day BETWEEN 1 AND 2),
+      shift_name TEXT NOT NULL,
+      answers_json TEXT NOT NULL,
+      is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS answer_objections (
+      id TEXT PRIMARY KEY,
+      application_id TEXT NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+      exam_day INTEGER NOT NULL CHECK (exam_day BETWEEN 1 AND 2),
+      shift_name TEXT NOT NULL,
+      question_number INTEGER NOT NULL CHECK (question_number BETWEEN 1 AND 150),
+      candidate_answer TEXT,
+      reason TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'upheld', 'rejected')),
+      resolution TEXT,
+      created_at TEXT NOT NULL,
+      resolved_at TEXT,
+      UNIQUE (application_id, exam_day, shift_name, question_number)
+    );
+    CREATE TABLE IF NOT EXISTS exam_results (
+      application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
+      exam_day INTEGER NOT NULL CHECK (exam_day BETWEEN 1 AND 2),
+      shift_name TEXT NOT NULL,
+      raw_score REAL NOT NULL,
+      correct_answers INTEGER NOT NULL,
+      wrong_answers INTEGER NOT NULL,
+      blank_answers INTEGER NOT NULL,
+      rank INTEGER NOT NULL CHECK (rank > 0),
+      published_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_answer_objections_session
+      ON answer_objections(exam_day, shift_name, status);
+  `)
+  ensureColumn(db, 'answer_keys', 'is_demo', 'INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))')
+  ensureColumn(db, 'candidate_responses', 'is_demo', 'INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))')
+}
+
+function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string): void {
+  const columns = new Set(getMany<{ name: string }>(db, `PRAGMA table_info(${table})`).map((item) => item.name))
+  if (!columns.has(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
 }
 
 function ensureCentreCapacity(db: DatabaseSync): void {
