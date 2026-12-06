@@ -1,0 +1,30 @@
+:root {
+  --ink: #17233c;
+  --muted: #64728a;
+  --line: #e2e8f1;
+  --paper: #fff;
+  --blue: #3156d3;
+  --blue-wash: #eef2ff;
+  --green: #147d55;
+  --green-wash: #eaf7f0;
+  --amber: #996515;
+  --amber-wash: #fff5dc;
+  --red: #b13e45;
+  --red-wash: #fff0ef;
+  --shadow: 0 16px 48px rgb(34 54 94 / 8%);
+  --sans: "Segoe UI", Arial, sans-serif;
+  --heading: "Segoe UI", Arial, sans-serif;
+  color: var(--ink);
+  background: #f5f7fb;
+  font: 15px/1.5 var(--sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+body { background: radial-gradient(ellipse at 86% 9%, rgb(91 123 241 / 9%), transparent 29rem), #f5f7fb; margin: 0; min-height: 100vh; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+#root { min-height: 100vh; }

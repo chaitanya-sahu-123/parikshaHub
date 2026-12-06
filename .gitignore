@@ -1,0 +1,8 @@
+node_modules/
+backend/dist/
+backend/data/
+backend/uploads/
+frontend/dist/
+.env
+.env.*
+!.env.example

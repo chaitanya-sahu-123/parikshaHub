@@ -1,0 +1,14 @@
+{
+  "name": "parikshahub-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Express and TypeScript API for ParikshaHub",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "npm --prefix .. run build:backend",
+    "check": "npm --prefix .. run check:backend",
+    "start": "npm --prefix .. start",
+    "test": "npm --prefix .. test"
+  },
+  "type": "commonjs"
+}
